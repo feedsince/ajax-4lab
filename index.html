@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ajas</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.5.0/Chart.min.js"></script>
+
+    <style>
+        td { text-align: left; }
+        table, th, td { border: 1px solid; border-collapse: collapse; }
+        th, td { padding: 6px 10px; }
+
+        .Parent { display: flex; flex-direction: row; }
+        .child1 { width: 70%; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .child2 { width: 30%; height: 100vh; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+
+        .chart-wrap {
+            position: relative;
+            width: 90%;
+            height: 500px;
+        }
+        canvas { width: 100% !important; height: 100% !important; }
+    </style>
+</head>
+<body>
+
+<div class="Parent">
+    <div class="child1">
+        <div class="chart-wrap">
+            <canvas id="bar-chart"></canvas>
+        </div>
+    </div>
+    <div class="child2">
+        <center>
+            <h3>Temperature</h3>
+            <table id="my_data" cellpadding="7"></table>
+        </center>
+    </div>
+</div>
+
+<script>
+    renderData();
+
+    async function renderData() {
+        try {
+            const response = await fetch('https://raw.githubusercontent.com/RFUNN/JSON_Data/main/climate.json');
+            const data = await response.json();
+
+            const cityData = data.find(item => item.id == 13);
+
+            const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+            const highs = cityData.monthlyAvg.map(m => m.high);
+            const lows  = cityData.monthlyAvg.map(m => m.low);
+
+            let li = `<tr><th>Month</th><th>High</th><th>Low</th></tr>`;
+            cityData.monthlyAvg.forEach((m, i) => {
+                li += `<tr><td>${months[i]}</td><td>${m.high}</td><td>${m.low}</td></tr>`;
+            });
+            document.getElementById("my_data").innerHTML = li;
+
+            Chart.defaults.global.defaultFontStyle = 'bold';
+            Chart.defaults.global.defaultFontFamily = '"Lato", sans-serif';
+            Chart.defaults.global.defaultFontColor = "#000";
+            Chart.defaults.global.defaultFontSize = 12;
+
+            new Chart(document.getElementById("bar-chart"), {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: "High",
+                            data: highs,
+                            borderColor: "#e74c3c",
+                            backgroundColor: "#e74c3c",
+                            fill: false,
+                            pointRadius: 0,
+                            borderWidth: 2,
+                            lineTension: 0.3
+                        },
+                        {
+                            label: "Low",
+                            data: lows,
+                            borderColor: "#3498db",
+                            backgroundColor: "#3498db",
+                            fill: false,
+                            pointRadius: 0,
+                            borderWidth: 2,
+                            lineTension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    legend: { display: true, position: 'bottom' },
+                    title: {
+                        display: true,
+                        text: 'Temperature: ' + cityData.city
+                    },
+                    scales: {
+                        yAxes: [{ ticks: { beginAtZero: true } }]
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("Ошибка загрузки данных:", e);
+        }
+    }
+</script>
+
+</body>
+</html>
